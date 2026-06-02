@@ -1,12 +1,10 @@
 {
   "name": "smc",
   "version": "1.0.0",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": ""
+  "private": true,
+  "description": "Script Manager — D1-backed admin app to catalog, tag and search scripts, on Cloudflare Workers",
+  "type": "module",
+  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy", "typecheck": "tsc --noEmit", "setup": "bash scripts/setup.sh" },
+  "devDependencies": { "@cloudflare/workers-types": "^4.20240909.0", "typescript": "^5.5.0", "wrangler": "^3.78.0" },
+  "dependencies": { "hono": "^4.6.0" }
 }

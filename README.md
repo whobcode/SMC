@@ -1,53 +1,32 @@
-# Script Manager CLI
+# Script Manager (SMC)
 
-**Category**: CLI Tool
+A D1-backed admin app to catalog, tag, search and manage your scripts — on Cloudflare Workers
+(TypeScript + Hono + D1). Originally specced as a CLI; rebuilt as a Worker app with a web admin UI.
 
-A command-line interface for listing, running, and managing Python scripts with AI-powered help and documentation.
+## Features
+- Full CRUD over script metadata (name, path, language, description, tags, url) in D1
+- Search across name/description/tags/path
+- One-click bulk import of `.py` files from a GitHub repo (defaults to `Python-Scripts`)
+- Modal add/edit UI
 
-## Features (Planned)
-- List all available scripts with descriptions
-- Run scripts with argument validation
-- AI-powered script documentation
-- Dependency checker and installer
-- Script search by functionality
-- Output formatting and logging
-- Configuration management
-
-## Installation
-
+## Setup
 ```bash
-npm install -g script-manager-cli
+npm install
+npm run setup     # creates D1 db, writes its id into wrangler.jsonc, applies schema.sql
+npm run dev
 ```
 
-## Usage
-
+## Deploy
 ```bash
-smc list                    # List all scripts
-smc run air-quality --help  # Run with help
-smc search "twitter"        # Search scripts
-smc install                 # Install dependencies
-smc info <script>           # Show script details
+npm run deploy
 ```
 
-## Tech Stack
-- Node.js + Commander.js
-- Workers AI for documentation generation
-- Chalk for terminal styling
-- Inquirer for interactive prompts
+## API
+- `GET    /api/scripts?q=` list/search
+- `POST   /api/scripts`    create `{name, path?, language?, description?, tags?, url?}`
+- `PUT    /api/scripts/:id` update
+- `DELETE /api/scripts/:id` delete
+- `POST   /api/import` `{repo?}` bulk import .py files from GitHub
 
-## Project Structure
-
-```
-SMC/
-├── src/
-│   ├── commands/       # CLI commands
-│   └── cli.js          # Entry point
-├── bin/
-│   └── smc             # Executable
-├── lib/                # Utilities
-└── package.json
-```
-
-## License
-
-MIT
+## Stack
+Cloudflare Workers · Hono · D1 · GitHub API

@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Script Manager</title>
+<style>
+ :root{font-family:system-ui,sans-serif}body{margin:0;background:#0d1117;color:#e6edf3}
+ header{padding:1.2rem;text-align:center}h1{margin:0;font-size:1.5rem}.sub{color:#8b97a7;font-size:.85rem}
+ .wrap{max-width:1000px;margin:0 auto;padding:0 1rem 3rem}
+ .bar{display:flex;gap:.5rem;margin:1rem 0;flex-wrap:wrap}
+ input,select{padding:.5rem;border-radius:8px;border:1px solid #30363d;background:#0b0f16;color:#fff}
+ button{padding:.5rem 1rem;border:0;border-radius:8px;background:#238636;color:#fff;font-weight:600;cursor:pointer}
+ button.sec{background:#30363d}button.del{background:#da3633;padding:.2rem .5rem;font-size:.8rem}
+ table{width:100%;border-collapse:collapse;font-size:.88rem}td,th{padding:.45rem;border-bottom:1px solid #21262d;text-align:left;vertical-align:top}
+ .tag{background:#1f6feb33;color:#79c0ff;border-radius:999px;padding:.05rem .45rem;font-size:.75rem;margin-right:.2rem}
+ dialog{background:#161b22;color:#e6edf3;border:1px solid #30363d;border-radius:12px;padding:1.2rem;width:min(480px,90vw)}
+ dialog input{width:100%;box-sizing:border-box;margin:.3rem 0}
+</style></head><body>
+<header><h1>🗂️ Script Manager</h1><div class="sub" id="sub">D1-backed catalog · Cloudflare Workers</div></header>
+<div class="wrap">
+ <div class="bar">
+  <input id="q" placeholder="Search name/desc/tags…" style="flex:1"/>
+  <button id="new">+ New</button>
+  <button class="sec" id="import">Import from Python-Scripts</button>
+ </div>
+ <table><thead><tr><th>Name</th><th>Lang</th><th>Path</th><th>Tags</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+<dialog id="dlg">
+ <h3 id="dtitle">New script</h3>
+ <input id="f_name" placeholder="Name"/><input id="f_path" placeholder="Path"/>
+ <input id="f_language" placeholder="Language" value="python"/><input id="f_url" placeholder="URL"/>
+ <input id="f_tags" placeholder="Tags (comma-separated)"/><input id="f_description" placeholder="Description"/>
+ <div style="margin-top:.8rem;text-align:right"><button class="sec" id="cancel">Cancel</button> <button id="save">Save</button></div>
+</dialog>
+<script>
+const $=id=>document.getElementById(id);let editId=null;
+async function load(){
+ const q=$("q").value.trim();
+ const d=await (await fetch("/api/scripts"+(q?("?q="+encodeURIComponent(q)):""))).json();
+ $("rows").innerHTML=(d.data||[]).map(s=>`<tr><td><b>${s.name}</b><div class=sub>${s.description||""}</div></td><td>${s.language}</td><td class=sub>${s.path||"—"}</td><td>${(s.tags||"").split(",").filter(Boolean).map(t=>`<span class=tag>${t.trim()}</span>`).join("")}</td><td style="white-space:nowrap"><button class="sec" onclick='edit(${JSON.stringify(s)})'>✎</button> <button class="del" onclick="del(${s.id})">✕</button></td></tr>`).join("")||'<tr><td colspan=5 class=sub>No scripts. Add one or import.</td></tr>';
+}
+function openDlg(t){$("dtitle").textContent=t;$("dlg").showModal();}
+$("new").onclick=()=>{editId=null;["name","path","url","tags","description"].forEach(k=>$("f_"+k).value="");$("f_language").value="python";openDlg("New script");};
+window.edit=(s)=>{editId=s.id;$("f_name").value=s.name;$("f_path").value=s.path||"";$("f_language").value=s.language;$("f_url").value=s.url||"";$("f_tags").value=s.tags||"";$("f_description").value=s.description||"";openDlg("Edit script");};
+window.del=async(id)=>{if(confirm("Delete?")){await fetch("/api/scripts/"+id,{method:"DELETE"});load();}};
+$("cancel").onclick=()=>$("dlg").close();
+$("save").onclick=async()=>{
+ const body={name:$("f_name").value,path:$("f_path").value,language:$("f_language").value,url:$("f_url").value,tags:$("f_tags").value,description:$("f_description").value};
+ if(!body.name)return;
+ await fetch("/api/scripts"+(editId?("/"+editId):""),{method:editId?"PUT":"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
+ $("dlg").close();load();
+};
+$("import").onclick=async()=>{$("sub").textContent="Importing…";const d=await (await fetch("/api/import",{method:"POST",headers:{"content-type":"application/json"},body:"{}"})).json();$("sub").textContent=`Imported ${d.inserted} new of ${d.scanned} from ${d.repo}`;load();};
+$("q").addEventListener("input",load);
+load();
+</script>
+</body></html>
